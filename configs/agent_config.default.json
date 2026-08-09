@@ -1,0 +1,13 @@
+{
+  "agent": {
+    "name": "hermes-mini",
+    "model": "mock-planner-1",
+    "max_turns": 90
+  },
+  "tools": {
+    "execute_code": {
+      "environment": "cloud_runner",
+      "timeout_seconds": 60
+    }
+  }
+}

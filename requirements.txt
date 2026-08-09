@@ -1,0 +1,5 @@
+# Standard library only - nothing to install for the offline demo.
+#
+# Optional live-model mode also uses only the standard library (urllib) to
+# call an OpenAI-compatible chat-completions endpoint; enable it by setting
+# the OPENAI_API_KEY environment variable. See README.md.

@@ -1,0 +1,17 @@
+# bytecode
+__pycache__/
+*.pyc
+*.pyo
+
+# generated artifacts (working config, traces, regression suite)
+runs/
+
+# environments / secrets
+.env
+.venv/
+venv/
+
+# packaging leftovers
+*.egg-info/
+dist/
+build/
