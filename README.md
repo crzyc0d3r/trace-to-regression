@@ -1,11 +1,8 @@
-# trace-to-regression
+# From agent traces to regression tests
 
-Turn agent **production failures** into **locked-in regression tests** — a runnable
-reference implementation of the debugging loop:
+[Run the project](#run-it) · [Code map](#code-map)
 
-```
-bad trace -> root cause -> diff -> approve -> rerun -> regression locked
-```
+Turn agent **production failures** into **locked-in regression tests**.
 
 ## Why
 
@@ -45,43 +42,25 @@ answer, exactly the kind of failure the loop exists to catch.
 
 | File | Responsibility |
 |---|---|
-| `main.py` | CLI entry point: `demo`, `run`, `diagnose`, `test`, `break`, `reset` |
-| `trace_to_regression/__init__.py` | Package overview and version |
-| `trace_to_regression/tracing.py` | Span/Trace model, `Tracer` context manager, ASCII trace rendering |
-| `trace_to_regression/tools.py` | Agent tools; `execute_code` validates its configured environment (the seeded bug lives in its config) |
-| `trace_to_regression/llm.py` | Model access: OpenAI-compatible HTTP backend (stdlib `urllib`) or the deterministic offline `MockLLM`; JSON extraction helpers |
-| `trace_to_regression/config.py` | Pristine default config vs. the patchable working copy under `runs/`; paths; `seed_bug()` |
-| `trace_to_regression/agent.py` | Minimal plan → act → respond agent; every step traced; failures return a failed trace instead of crashing |
-| `trace_to_regression/trace_store.py` | Persist/load traces as JSON under `runs/traces/` |
-| `trace_to_regression/diagnoser.py` | Finds the deepest failing span, collects evidence (span tree, config, source grep), asks the model for a root cause, builds a unified diff |
-| `trace_to_regression/patcher.py` | Shows the diff and enforces the human approval gate before applying |
-| `trace_to_regression/sandbox.py` | Replays the original failing input against the patched config; before/after comparison |
-| `trace_to_regression/testsuite.py` | Plain-English regression cases, LLM-as-a-judge evaluation, suite runner |
-| `trace_to_regression/pipeline.py` | Glues stages 2–6 into the repair-and-lock workflow |
-| `configs/agent_config.default.json` | Version-controlled default config, shipping the `cloud_runner` misconfiguration |
-| `requirements.txt` | Standard library only |
+| [`main.py`](main.py) | CLI entry point: `demo`, `run`, `diagnose`, `test`, `break`, `reset` |
+| [`trace_to_regression/__init__.py`](trace_to_regression/__init__.py) | Package overview and version |
+| [`trace_to_regression/tracing.py`](trace_to_regression/tracing.py) | Span/Trace model, `Tracer` context manager, ASCII trace rendering |
+| [`trace_to_regression/tools.py`](trace_to_regression/tools.py) | Agent tools; `execute_code` validates its configured environment (the seeded bug lives in its config) |
+| [`trace_to_regression/llm.py`](trace_to_regression/llm.py) | Model access: OpenAI-compatible HTTP backend (stdlib `urllib`) or the deterministic offline `MockLLM`; JSON extraction helpers |
+| [`trace_to_regression/config.py`](trace_to_regression/config.py) | Pristine default config vs. the patchable working copy under `runs/`; paths; `seed_bug()` |
+| [`trace_to_regression/agent.py`](trace_to_regression/agent.py) | Minimal plan → act → respond agent; every step traced; failures return a failed trace instead of crashing |
+| [`trace_to_regression/trace_store.py`](trace_to_regression/trace_store.py) | Persist/load traces as JSON under `runs/traces/` |
+| [`trace_to_regression/diagnoser.py`](trace_to_regression/diagnoser.py) | Finds the deepest failing span, collects evidence (span tree, config, source grep), asks the model for a root cause, builds a unified diff |
+| [`trace_to_regression/patcher.py`](trace_to_regression/patcher.py) | Shows the diff and enforces the human approval gate before applying |
+| [`trace_to_regression/sandbox.py`](trace_to_regression/sandbox.py) | Replays the original failing input against the patched config; before/after comparison |
+| [`trace_to_regression/testsuite.py`](trace_to_regression/testsuite.py) | Plain-English regression cases, LLM-as-a-judge evaluation, suite runner |
+| [`trace_to_regression/pipeline.py`](trace_to_regression/pipeline.py) | Glues stages 2–6 into the repair-and-lock workflow |
+| [`configs/agent_config.default.json`](configs/agent_config.default.json) | Version-controlled default config, shipping the `cloud_runner` misconfiguration |
+| [`requirements.txt`](requirements.txt) | Standard library only |
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    subgraph PROD["production run"]
-        A["agent.py<br/>plan - act - respond"] -->|spans| B["tracing.py<br/>span tree"]
-        B --> C["trace_store.py<br/>runs/traces/*.json"]
-        T["tools.py<br/>execute_code"] --> A
-        K["config.py<br/>runs/agent_config.json"] --> T
-    end
-    C -->|bad trace| D["diagnoser.py<br/>root cause + unified diff"]
-    D --> E{"patcher.py<br/>human approval"}
-    E -->|rejected| X["stop - nothing modified"]
-    E -->|approved| F["apply fix to working config"]
-    F --> G["sandbox.py<br/>rerun the exact failing input"]
-    G -->|verified| H["testsuite.py<br/>lock plain-English regression test"]
-    H -->|guards every future run| A
-    L["llm.py<br/>mock or OPENAI_API_KEY"] -.-> A
-    L -.-> D
-    L -.-> H
-```
+![From agent traces to regression tests · Architecture and data flow](docs/architecture.svg)
 
 ## Run it
 
